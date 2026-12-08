@@ -45,6 +45,18 @@ Bindings are read through the env object:
 generated into `.cloudflare/types` (by vite dev/build or
 `npm run types`).
 
+## Authentication
+
+`@auth/core` runs directly in `/api/auth/[...auth]/route.ts`
+(Workers-style Request → Response; the `next-auth` wrapper is
+incompatible with vinext). Sessions are JWTs in a secure httpOnly
+cookie; `getSession()` decrypts and loads the fresh user row. Password
+hashing is WebCrypto PBKDF2 (self-describing hash strings). Email
+verification and password reset store SHA-256-hashed single-use tokens
+in `verification_tokens`. Turnstile + KV rate limits wrap the auth
+entry points; both degrade gracefully when keys are unset in dev.
+Details: `adr/0004-authentication.md`.
+
 ## Folder structure
 
 ```
@@ -88,8 +100,9 @@ caching adapters can be enabled later without app changes). `/design`,
 - `.cloudflare/types` — generated env typings (gitignored;
   `npm run types` regenerates).
 - `src/server/env.ts` — Zod-validated non-binding env vars.
-- `.dev.vars` — local secrets for the plugin's dev server (e.g.
-  `RESEND_API_KEY`); gitignored.
+- `.dev.vars` — local secrets for the plugin's dev server (AUTH_SECRET,
+  RESEND_API_KEY, optional OAuth/Turnstile keys); gitignored (template:
+  `.dev.vars.example`).
 
 ## Known trade-offs
 

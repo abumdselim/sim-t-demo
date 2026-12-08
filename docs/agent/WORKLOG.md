@@ -2,6 +2,60 @@
 
 Append one entry per task. Newest first.
 
+## 2026-12-08 — Phase 3: Authentication and onboarding
+
+**Auth (ADR-0004):**
+
+- vinext's compatibility check flags the `next-auth` wrapper as
+  incompatible — switched to `@auth/core` + `@auth/drizzle-adapter`
+  mounted Workers-style at `/api/auth/[...auth]` (typed config,
+  `basePath: "/api/auth"`, JWT sessions, `trustHost`, secure cookies).
+- Credentials provider with WebCrypto PBKDF2 password hashing
+  (self-describing hash strings, constant-time verify); email magic
+  link via an inline email provider (avoids @auth/core's nodemailer
+  import, which cannot bundle for workerd); Google + LinkedIn OAuth
+  included only when their secret bindings are set.
+- Turnstile verification on sign-up/sign-in/reset + KV fixed-window
+  rate limits (CACHE binding); secure httpOnly cookies (Auth.js
+  defaults); server actions inherit Next's origin-based CSRF protection
+  and Auth.js has its own CSRF token flow.
+- Migration 0001: users.role/password_hash, verification_tokens,
+  profiles.published_at + onboarding_step, hirer_profiles; fixed a
+  broken drizzle-kit data-copy statement by hand.
+
+**Pages and flows:**
+
+- /sign-in (password + magic-link tabs, OAuth buttons, Turnstile,
+  inline validation, clear error copy), /sign-up (role choice cards →
+  details), /verify-email (token consume / sent state / invalid link),
+  /forgot-password, /reset-password; /signin + /signup now redirect.
+- Professional wizard (/onboarding): 6 steps with progress bar,
+  autosave to a KV draft (30-day TTL), timezone auto-detect with
+  searchable list, photo upload to R2 via /api/files, ID-name-part
+  availability check with suffix suggestions, review step with
+  jump-to-fix, publish (profile + expertise links + experiences +
+  certificates + first status event in atomic D1 batches, draft
+  removed last so retries are safe), completeness % everywhere.
+- Hirer setup (/onboarding/hirer): 2 steps (individual/company →
+  company details) writing hirer_profiles.
+- /account overview (verification state, completeness, resume/publish
+  links, hirer setup nudge); public profile /p/[slug] (identity card,
+  status pill with the reserved signal green, skills, experience,
+  certificates, ratings, sign-in-gated contact CTA); session-aware
+  header + mobile nav + sign-out.
+
+**Verified in the browser (agent-browser e2e):** credentials sign-in
+(right and wrong password), magic link from the dev email log,
+verification-link consumption (and single-use rejection), password
+reset form → new hash → sign-in with the new password, full wizard
+run through publish (profile 100%, STANDBY event, R2 photo serving
+via /api/files, expertise/experience rows), hirer signup → verify →
+2-step setup → roster. HTTP-level curl checks: CSRF, protected-route
+redirects, session cookie issuance, sign-out. Two real bugs found and
+fixed: Set-Cookie is not applied on redirect:"manual" browser fetches
+(switched to follow + URL-based error detection), and the photo URL
+schema rejected relative /api/files paths.
+
 ## 2026-12-08 — Phase 2: Cloudflare retrofit and D1 data layer
 
 **Part A — retrofit (stack change per user's new context):**

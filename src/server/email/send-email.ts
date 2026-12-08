@@ -1,3 +1,5 @@
+import { env } from "cloudflare:workers"
+
 /**
  * The single transactional-email interface for Standby.im.
  *
@@ -6,22 +8,19 @@
  * Resend; swapping providers (e.g. a different vendor or an internal
  * relay) means changing this module only.
  *
- * Without RESEND_API_KEY (local development) the message is logged
- * instead of sent, so flows are observable without an account.
+ * Reads RESEND_API_KEY from the Worker env (both Workers declare it).
+ * Without a key (local development) the message is logged instead of
+ * sent, so flows are observable without an email account.
  */
 
-type EmailEnv = {
-  /** Resend API key; declared as a secret binding on the platform Worker. */
-  RESEND_API_KEY?: string
-}
-
-export async function sendEmail(
-  env: EmailEnv,
-  to: string,
-  subject: string,
-  text: string,
-): Promise<void> {
+export async function sendEmail(params: {
+  to: string
+  subject: string
+  text: string
+}): Promise<void> {
+  const { to, subject, text } = params
   const apiKey = env.RESEND_API_KEY
+  const from = env.EMAIL_FROM ?? "Standby.im <no-reply@standby.im>"
 
   if (!apiKey) {
     console.info(
@@ -36,12 +35,7 @@ export async function sendEmail(
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      from: "Standby.im <no-reply@standby.im>",
-      to: [to],
-      subject,
-      text,
-    }),
+    body: JSON.stringify({ from, to: [to], subject, text }),
   })
 
   if (!response.ok) {

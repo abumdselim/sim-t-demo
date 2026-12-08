@@ -66,7 +66,13 @@ const idColumn = () =>
 
 const timestampMs = (name: string) => integer(name, { mode: "number" })
 
-/* ── Auth core (Auth.js adapter shape; wired in the auth phase) ────── */
+/**
+ * Auth.js adapter fields: the D1 adapter reads these as Date objects
+ * (integer timestamp_ms in storage — same UTC-milliseconds convention).
+ */
+const timestampMsDate = (name: string) => integer(name, { mode: "timestamp_ms" })
+
+/* ── Auth core (Auth.js / @auth/core + D1 adapter) ─────────────────── */
 
 export const users = sqliteTable(
   "users",
@@ -74,8 +80,14 @@ export const users = sqliteTable(
     id: idColumn(),
     name: text("name"),
     email: text("email").notNull(),
-    emailVerified: timestampMs("email_verified"),
+    emailVerified: timestampMsDate("email_verified"),
     image: text("image"),
+    /** Product role, chosen at sign-up; drives onboarding routing. */
+    role: text("role", { enum: ["PROFESSIONAL", "HIRER"] })
+      .notNull()
+      .default("PROFESSIONAL"),
+    /** PBKDF2 hash string (WebCrypto; see src/server/auth/password.ts). */
+    passwordHash: text("password_hash"),
     /** Soft delete: rows are hidden, not removed, to preserve work history. */
     deletedAt: timestampMs("deleted_at"),
     createdAt: timestampMs("created_at")
@@ -88,9 +100,15 @@ export const users = sqliteTable(
   (table) => [
     uniqueIndex("uq_users_email").on(table.email),
     check("chk_users_email_not_empty", sql`length(trim(${table.email})) > 0`),
+    check("chk_users_role", sql`${table.role} IN ('PROFESSIONAL', 'HIRER')`),
   ],
 )
 
+/**
+ * OAuth account links. The property names (refresh_token, access_token,
+ * …) match @auth/core's AdapterAccount shape — the D1 adapter inserts
+ * rows by property name, so these must not be camelCased.
+ */
 export const accounts = sqliteTable(
   "accounts",
   {
@@ -100,13 +118,13 @@ export const accounts = sqliteTable(
     type: text("type").notNull(),
     provider: text("provider").notNull(),
     providerAccountId: text("provider_account_id").notNull(),
-    refreshToken: text("refresh_token"),
-    accessToken: text("access_token"),
-    expiresAt: timestampMs("expires_at"),
-    tokenType: text("token_type"),
+    refresh_token: text("refresh_token"),
+    access_token: text("access_token"),
+    expires_at: integer("expires_at"),
+    token_type: text("token_type"),
     scope: text("scope"),
-    idToken: text("id_token"),
-    sessionState: text("session_state"),
+    id_token: text("id_token"),
+    session_state: text("session_state"),
   },
   (table) => [
     primaryKey({ columns: [table.provider, table.providerAccountId] }),
@@ -114,6 +132,11 @@ export const accounts = sqliteTable(
   ],
 )
 
+/**
+ * JWT is the session strategy (required by the Credentials provider),
+ * so sessions rows exist for adapter compliance; email/magic-link
+ * verification tokens use the verification_tokens table.
+ */
 export const sessions = sqliteTable(
   "sessions",
   {
@@ -121,9 +144,28 @@ export const sessions = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    expires: timestampMs("expires").notNull(),
+    expires: timestampMsDate("expires").notNull(),
   },
   (table) => [index("idx_sessions_user").on(table.userId)],
+)
+
+/**
+ * Email verification and password-reset tokens (Auth.js adapter
+ * shape: composite PK on identifier + token). Custom flows store a
+ * SHA-256 hash of the token; Auth.js's own email flow hashes
+ * internally.
+ */
+export const verificationTokens = sqliteTable(
+  "verification_tokens",
+  {
+    identifier: text("identifier").notNull(),
+    token: text("token").notNull(),
+    expires: timestampMsDate("expires").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.identifier, table.token] }),
+    index("idx_verification_tokens_identifier").on(table.identifier),
+  ],
 )
 
 /* ── Profiles ──────────────────────────────────────────────────────── */
@@ -178,6 +220,13 @@ export const profiles = sqliteTable(
     /** Denormalized standby expiry (ms) — the cron sweep lapses these. */
     standbyExpiresAt: timestampMs("standby_expires_at"),
     currentStatusUpdatedAt: timestampMs("current_status_updated_at"),
+    /**
+     * Set when the professional finishes onboarding ("Review and
+     * publish"); the roster only shows published profiles.
+     */
+    publishedAt: timestampMs("published_at"),
+    /** Highest onboarding step reached (1–6); drives resume-on-login. */
+    onboardingStep: integer("onboarding_step").notNull().default(1),
     deletedAt: timestampMs("deleted_at"),
     createdAt: timestampMs("created_at")
       .notNull()
@@ -663,9 +712,50 @@ export const privacySettings = sqliteTable(
   ],
 )
 
+/* ── Hirers ────────────────────────────────────────────────────────── */
+
+/**
+ * Minimal hirer record collected during hirer onboarding (individual
+ * or company). Kept separate from profiles, which are talent-only.
+ */
+export const hirerProfiles = sqliteTable(
+  "hirer_profiles",
+  {
+    id: idColumn(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["INDIVIDUAL", "COMPANY"] })
+      .notNull()
+      .default("INDIVIDUAL"),
+    companyName: text("company_name"),
+    website: text("website"),
+    /** Set when the 2-step hirer onboarding completes. */
+    completedAt: timestampMs("completed_at"),
+    createdAt: timestampMs("created_at")
+      .notNull()
+      .$defaultFn(() => Date.now()),
+    updatedAt: timestampMs("updated_at")
+      .notNull()
+      .$defaultFn(() => Date.now()),
+  },
+  (table) => [
+    uniqueIndex("uq_hirer_profiles_user").on(table.userId),
+    check("chk_hirer_profiles_kind", sql`${table.kind} IN ('INDIVIDUAL', 'COMPANY')`),
+    check(
+      "chk_hirer_profiles_company_name",
+      sql`${table.kind} = 'INDIVIDUAL' OR length(trim(${table.companyName})) > 0`,
+    ),
+  ],
+)
+
 /* ── Inferred types ─────────────────────────────────────────────────── */
 
 export type User = typeof users.$inferSelect
+export type Account = typeof accounts.$inferSelect
+export type Session = typeof sessions.$inferSelect
+export type VerificationToken = typeof verificationTokens.$inferSelect
+export type HirerProfile = typeof hirerProfiles.$inferSelect
 export type Profile = typeof profiles.$inferSelect
 export type Expertise = typeof expertises.$inferSelect
 export type ProfileExpertise = typeof profileExpertises.$inferSelect

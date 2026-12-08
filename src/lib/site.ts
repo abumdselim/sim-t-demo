@@ -35,12 +35,12 @@ export const mainNav: readonly NavLink[] = [
 export const authNav: readonly NavLink[] = [
   {
     label: "Sign in",
-    href: "/signin",
+    href: "/sign-in",
     description: "Sign in to your Standby.im account.",
   },
   {
     label: "Get started",
-    href: "/signup",
+    href: "/sign-up",
     description: "Create your Standby.im profile.",
   },
 ] as const

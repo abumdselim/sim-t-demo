@@ -28,10 +28,33 @@ const rosterColumns = {
   currentStatus: schema.profiles.currentStatus,
   standbyExpiresAt: schema.profiles.standbyExpiresAt,
   currentStatusUpdatedAt: schema.profiles.currentStatusUpdatedAt,
+  publishedAt: schema.profiles.publishedAt,
 } as const
 
 const notDeleted = () =>
   and(isNull(schema.profiles.deletedAt), isNull(schema.users.deletedAt))
+
+/**
+ * Resolve a unique public slug for the chosen id-name part, appending
+ * "-2", "-3", … only on collision. Shared by profile creation and the
+ * onboarding publish/retry path.
+ */
+export async function resolvePublicSlug(
+  db: ReturnType<typeof getDb>,
+  idNamePart: string,
+): Promise<string> {
+  let publicSlug = idNamePart
+  for (let attempt = 2; attempt < 100; attempt += 1) {
+    const [existing] = await db
+      .select({ id: schema.profiles.id })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.publicSlug, publicSlug))
+      .all()
+    if (!existing) break
+    publicSlug = `${idNamePart}-${attempt}`
+  }
+  return publicSlug
+}
 
 export const profilesTable = {
   async getBySlug(slug: string) {
@@ -66,16 +89,7 @@ export const profilesTable = {
     const db = getDb()
     const now = Date.now()
 
-    let publicSlug = parsed.idNamePart
-    for (let attempt = 2; attempt < 100; attempt += 1) {
-      const [existing] = await db
-        .select({ id: schema.profiles.id })
-        .from(schema.profiles)
-        .where(eq(schema.profiles.publicSlug, publicSlug))
-        .all()
-      if (!existing) break
-      publicSlug = `${parsed.idNamePart}-${attempt}`
-    }
+    const publicSlug = await resolvePublicSlug(db, parsed.idNamePart)
 
     const id = crypto.randomUUID()
     await db.batch([

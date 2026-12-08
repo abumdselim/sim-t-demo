@@ -73,7 +73,8 @@ export const profileInputSchema = z.object({
   timezone: z.string().min(3).max(60), // IANA zone name
   ageRange: z.enum(["18-24", "25-34", "35-44", "45-54", "55-64", "65+"]).optional(),
   gender: z.string().max(40).optional(),
-  photoUrl: z.url().max(500).optional(),
+  /** Relative /api/files/<key> route URL or an absolute URL. */
+  photoUrl: z.string().min(1).max(500).optional(),
   linkedinUrl: z.url().max(500).optional(),
   website: z.url().max(500).optional(),
   socialLinks: z.array(socialLinkSchema).max(10).optional(),

@@ -1,23 +1,53 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
-import { MenuIcon } from "lucide-react"
+import { LogOutIcon, MenuIcon } from "lucide-react"
 import { Logo } from "./logo"
 import { ThemeToggle } from "./theme-toggle"
 import { MobileMenu } from "./mobile-menu"
 import { mainNav } from "@/lib/site"
 import { Button } from "@/components/ui/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+
+export type HeaderUser = {
+  name: string | null
+  email: string
+}
 
 /**
  * Sticky top bar. Desktop: logo, primary links, theme toggle, auth
  * actions. Mobile: logo, theme toggle, and a menu button that opens
- * the slide-over menu.
+ * the slide-over menu. When a session exists, the auth actions become
+ * an account chip with sign-out.
  */
-function SiteHeader() {
+function SiteHeader({ sessionUser }: { sessionUser: HeaderUser | null }) {
   const pathname = usePathname()
+  const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+
+  async function signOut() {
+    setSigningOut(true)
+    try {
+      const csrf = await fetch("/api/auth/csrf").then(
+        (r) => r.json() as Promise<{ csrfToken: string }>,
+      )
+      await fetch("/api/auth/signout", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          csrfToken: String(csrf.csrfToken ?? ""),
+          callbackUrl: "/",
+        }),
+      })
+      router.push("/")
+      router.refresh()
+    } finally {
+      setSigningOut(false)
+    }
+  }
 
   return (
     <header className="bg-background/80 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 border-b backdrop-blur">
@@ -44,14 +74,39 @@ function SiteHeader() {
 
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
-          <nav aria-label="Account" className="hidden items-center gap-1.5 md:flex">
-            <Button variant="ghost" asChild>
-              <Link href="/signin">Sign in</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/signup">Get started</Link>
-            </Button>
-          </nav>
+          {sessionUser ? (
+            <nav aria-label="Account" className="hidden items-center gap-1.5 md:flex">
+              <span className="text-muted-foreground max-w-44 truncate px-2 text-sm">
+                {sessionUser.name ?? sessionUser.email}
+              </span>
+              <Button
+                variant="ghost"
+                onClick={signOut}
+                disabled={signingOut}
+                aria-label={signingOut ? "Signing out" : "Sign out of Standby.im"}
+              >
+                <LogOutIcon aria-hidden="true" />
+                Sign out
+              </Button>
+            </nav>
+          ) : (
+            <nav aria-label="Account" className="hidden items-center gap-1.5 md:flex">
+              <Button variant="ghost" asChild>
+                <Link href="/sign-in">Sign in</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/sign-up">Get started</Link>
+              </Button>
+            </nav>
+          )}
+          {sessionUser ? (
+            <Avatar className="size-8 md:hidden">
+              <AvatarImage src={undefined} alt="" />
+              <AvatarFallback className="text-xs">
+                {(sessionUser.name ?? sessionUser.email).slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          ) : null}
           <Button
             variant="ghost"
             size="icon"
@@ -66,7 +121,11 @@ function SiteHeader() {
         </div>
       </div>
 
-      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} />
+      <MobileMenu
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        sessionUser={sessionUser}
+      />
     </header>
   )
 }

@@ -35,7 +35,16 @@ erDiagram
 
 ## The shape of the model
 
-### Identity (Auth.js, wired in a later phase)
+### Identity (Auth.js, phase 3)
+
+Auth changes in migration `0001_auth`: users gain `role`
+(PROFESSIONAL | HIRER, chosen at sign-up) and `password_hash`
+(WebCrypto PBKDF2 strings); `verification_tokens` is the Auth.js
+adapter table reused for single-use hashed email-verification and
+password-reset tokens; `accounts` token fields carry @auth/core's
+snake_case property names (the adapter inserts by property name);
+`emailVerified`/`expires` are `timestamp_ms` mode columns so the
+adapter sees Date objects.
 
 `users` is the account root — one row per person, whether they publish
 availability or hire. `accounts` and `sessions` follow the Auth.js

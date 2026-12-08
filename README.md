@@ -47,12 +47,13 @@ node scripts/d1-query.mjs "SELECT ..."   # ad-hoc local query
 
 ```
 src/
-  app/         routes (/, /browse, /how-it-works, /design, /api/health, …)
-  components/  ui primitives · layout shell · marketing · design review
-  server/      db (schema + typed DAL) · Zod schemas · sendEmail()
+  app/         routes (/, /browse, /sign-in, /sign-up, /onboarding,
+               /account, /p/[slug], /api/auth, /api/files, …)
+  components/  ui · layout · auth forms · onboarding wizard
+  server/      db (schema + typed DAL) · Zod schemas · auth · sendEmail()
   worker/      platform worker: RealtimeDO, queue consumer, cron sweep
   styles/      design tokens (globals.css — source of truth)
-  types/       domain types (AvailabilityStatus)
+  types/       domain + onboarding types
 docs/          architecture, data model (ER), design system, ADRs, state
 migrations/    D1 SQL (FTS5 tail hand-written — see docs/DATA_MODEL.md)
 ```
@@ -65,6 +66,8 @@ the live standby state** — see `docs/design/`.
 
 ## Status
 
-Phase 2 (Cloudflare retrofit + data layer) is complete. The roster UI
-opens with the search/profile phase. Current truth:
-`docs/agent/PROJECT_STATE.md`.
+Phase 3 (authentication + onboarding) is complete: sign-up with role
+choice, email + password (WebCrypto PBKDF2), magic links, OAuth
+buttons when configured, email verification, password reset, the
+6-step professional wizard with autosave, and 2-step hirer setup.
+Current truth: `docs/agent/PROJECT_STATE.md`.

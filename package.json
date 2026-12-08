@@ -20,6 +20,7 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@auth/drizzle-adapter": "^1.11.3",
     "@vinext/cloudflare": "^1.5.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

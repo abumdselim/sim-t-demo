@@ -3,6 +3,23 @@
 All notable changes to Standby.im. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] — 2026-12-08
+
+### Added — Phase 3: Authentication and onboarding
+
+- **Auth**: Auth.js (`@auth/core` + D1 adapter, JWT sessions) with
+  email + password (WebCrypto PBKDF2), magic links, optional Google /
+  LinkedIn OAuth, Turnstile on auth forms, KV rate limiting, secure
+  cookies, CSRF protection, email verification and password reset.
+- **Onboarding**: 6-step professional wizard (progress bar, autosave
+  to a 30-day draft, timezone auto-detect, R2 photo upload, ID-name
+  part with live availability check, review step) publishing to the
+  roster with a completeness score; 2-step hirer setup; incomplete
+  onboarding resumes on the next login.
+- **Pages**: /sign-in, /sign-up (role choice), /verify-email,
+  /forgot-password, /reset-password, /account, public profiles at
+  /p/[slug]; old /signin and /signup paths redirect.
+
 ## [0.2.0] — 2026-12-08
 
 ### Changed — Phase 2: Cloudflare retrofit and D1 data layer

@@ -1,9 +1,45 @@
 # Project state
 
-Updated: 2026-12-08 · Phase 2 (Cloudflare retrofit + data layer)
+Updated: 2026-12-08 · Phase 3 (Authentication and onboarding)
 complete.
 
 ## What exists now (verified this phase)
+
+**Auth (ADR-0004):**
+
+- `@auth/core` + `@auth/drizzle-adapter` mounted Workers-style at
+  `/api/auth/[...auth]` (JWT sessions — required by the Credentials
+  provider — secure cookies, Auth.js CSRF flow). The `next-auth`
+  wrapper is not used: vinext flags it as relying on Next.js API
+  route internals; the framework-agnostic core is the supported path.
+- Email + password with WebCrypto PBKDF2 hashing
+  (`$pbkdf2-sha256$…` self-describing strings, constant-time verify);
+  magic links; Google/LinkedIn OAuth enabled when their secret
+  bindings exist; Turnstile on auth forms (skipped in dev when the
+  key is unset); KV fixed-window rate limits; single-use hashed
+  verification/reset tokens.
+- Pages: /sign-in (password + magic-link tabs), /sign-up (role
+  choice), /verify-email, /forgot-password, /reset-password, /account,
+  public /p/[slug]; /signin and /signup redirect. Session-aware
+  header, mobile menu and bottom nav, sign-out.
+
+**Onboarding:**
+
+- Professional wizard at /onboarding: 6 steps, progress bar, autosave
+  to a KV draft (30-day TTL), timezone auto-detect + searchable list,
+  R2 photo upload (/api/files), ID-name-part live availability check,
+  review-and-publish writing profile + expertise links + experiences +
+  certificates + first status event in atomic D1 batches; completeness
+  % shown while editing, at publish, and on /account. Incomplete
+  onboarding resumes on next login.
+- Hirer setup at /onboarding/hirer: individual/company choice then
+  company details; /account nudges incomplete setups.
+
+**Migration 0001_auth** adds users.role/password_hash,
+verification_tokens, profiles.published_at + onboarding_step, and
+hirer_profiles (schema and migration verified against the local D1).
+
+## What existed before (phase 1–2, still true)
 
 **Part A — Cloudflare-native retrofit:**
 
@@ -54,17 +90,17 @@ drafts, /design), docs baseline.
 
 ## Pre-launch states still in place
 
-`/signin` and `/signup` still show the "accounts open soon" panels
-(auth phase); `/browse` still shows the empty state (search/profile
-UI phase — the data layer is ready behind it); legal pages are still
-drafts for counsel.
+`/browse` still shows the empty state (search/profile UI phase — the
+DAL's roster search is ready behind it); legal pages are still drafts
+for counsel; OAuth buttons are hidden until the client bindings are
+set; Turnstile only enforces when its keys exist.
 
 ## Next steps
 
-Per the user's phase plan (prompt 3 of 10 next). Likely: Auth.js
-wiring on the D1/Drizzle tables (extend `src/server/env.ts` +
-`.dev.vars` with AUTH_SECRET), profile creation on the typed DAL,
-roster UI on `rosterSearch.search`.
+Per the user's phase plan (prompt 4 of 10 next). Likely: the search
+and directory UI on `rosterSearch.search` (browse page with filters,
+profile editing), messaging on the conversation DAL, status toggling
+from the account page.
 
 ## Open decisions carried forward
 

@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/layout/site-header"
 import { SkipLink } from "@/components/layout/skip-link"
 import { Toaster } from "@/components/ui/sonner"
 import { site } from "@/lib/site"
+import { getSession } from "@/server/auth/session"
 
 // Display face for headings, workhorse for body and UI.
 const manrope = Manrope({
@@ -47,11 +48,13 @@ export const viewport: Viewport = {
   ],
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const session = await getSession()
+  const user = session ? { name: session.name, email: session.email } : null
   return (
     <html
       lang="en"
@@ -67,13 +70,13 @@ export default function RootLayout({
         >
           <SkipLink />
           <div className="flex min-h-dvh flex-col">
-            <SiteHeader />
+            <SiteHeader sessionUser={user} />
             <main id="main-content" tabIndex={-1} className="flex-1">
               {children}
             </main>
             <SiteFooter />
           </div>
-          <MobileBottomNav />
+          <MobileBottomNav sessionUser={user} />
           <Toaster position="top-center" />
         </ThemeProvider>
       </body>

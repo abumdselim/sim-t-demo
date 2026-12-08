@@ -1,8 +1,27 @@
 # Standby.im local Worker secrets (development only).
 # Copy to .dev.vars — the Cloudflare Vite plugin reads it for local
-# dev and preview. Values set here replace .env files for the secrets
-# declared with bindings.secret() in cloudflare.config.ts.
+# dev and preview. Values here satisfy the bindings.secret()
+# declarations in cloudflare.config.ts.
+
+# ── Required ────────────────────────────────────────────────────────
+# Session signing key for Auth.js. Generate one with: npx auth secret
+AUTH_SECRET=
 
 # Resend API key for the sendEmail() interface; without it emails are
-# logged instead of sent (see src/server/email/send-email.ts).
+# logged to the dev-server output instead of sent (which is also how
+# you read magic-link and verification links locally).
 RESEND_API_KEY=
+
+# ── Optional ────────────────────────────────────────────────────────
+# Cloudflare Turnstile (sign-up / sign-in). Leave unset in dev to skip
+# the check; set both keys in production.
+# TURNSTILE_SECRET_KEY=
+
+# OAuth providers — unset bindings keep the buttons hidden.
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# LINKEDIN_CLIENT_ID=
+# LINKEDIN_CLIENT_SECRET=
+
+# From-address override for transactional email.
+# EMAIL_FROM=Standby.im <no-reply@standby.im>

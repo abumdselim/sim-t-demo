@@ -3,13 +3,21 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { LucideIcon } from "lucide-react"
-import { BookOpenIcon, LogInIcon, UserPlusIcon, UsersIcon } from "lucide-react"
+import {
+  BookOpenIcon,
+  CircleUserRoundIcon,
+  LogInIcon,
+  UserPlusIcon,
+  UsersIcon,
+} from "lucide-react"
 import { cn } from "cn"
+import type { HeaderUser } from "./site-header"
 
 /**
  * Fixed bottom navigation for small screens. Sits above content, adds
  * safe-area padding for notched devices, and mirrors the top-bar
- * actions (Find talent, How it works, Sign in, Get started).
+ * actions. Signed-in users get their account link instead of the two
+ * auth entry points.
  */
 type BottomNavItem = {
   label: string
@@ -18,15 +26,22 @@ type BottomNavItem = {
   primary?: boolean
 }
 
-const items: readonly BottomNavItem[] = [
+const guestItems: readonly BottomNavItem[] = [
   { label: "Find talent", href: "/browse", icon: UsersIcon },
   { label: "How it works", href: "/how-it-works", icon: BookOpenIcon },
-  { label: "Sign in", href: "/signin", icon: LogInIcon },
-  { label: "Get started", href: "/signup", icon: UserPlusIcon, primary: true },
+  { label: "Sign in", href: "/sign-in", icon: LogInIcon },
+  { label: "Get started", href: "/sign-up", icon: UserPlusIcon, primary: true },
 ]
 
-function MobileBottomNav() {
+const memberItems: readonly BottomNavItem[] = [
+  { label: "Find talent", href: "/browse", icon: UsersIcon },
+  { label: "How it works", href: "/how-it-works", icon: BookOpenIcon },
+  { label: "My account", href: "/account", icon: CircleUserRoundIcon, primary: true },
+]
+
+function MobileBottomNav({ sessionUser }: { sessionUser: HeaderUser | null }) {
   const pathname = usePathname()
+  const items = sessionUser ? memberItems : guestItems
 
   return (
     <nav

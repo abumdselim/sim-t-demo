@@ -117,8 +117,11 @@ async function handleJob(job: PlatformJob, env: PlatformEnv): Promise<void> {
  * is swapped by changing that module only.
  */
 async function sendEmail(env: PlatformEnv, payload: EmailJobPayload): Promise<void> {
+  // The sendEmail interface reads the Worker env itself; the env
+  // parameter stays for job context (worker identity, future use).
+  void env
   const { sendEmail } = await import("../server/email/send-email")
-  await sendEmail(env, payload.to, payload.subject, payload.text)
+  await sendEmail({ to: payload.to, subject: payload.subject, text: payload.text })
 }
 
 /**

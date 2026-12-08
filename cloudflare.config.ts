@@ -103,6 +103,22 @@ export default defineConfig({
 
       /** Producer for background jobs (email, sweeps, reindexing). */
       QUEUE: bindings.queue<PlatformJob>({ name: queueName }),
+
+      // ── Auth and transactional email secrets (see .dev.vars) ─────
+      /** Session signing key for Auth.js (@auth/core). */
+      AUTH_SECRET: bindings.secret(),
+      /** Cloudflare Turnstile server-side check (sign-up / sign-in). */
+      TURNSTILE_SECRET_KEY: bindings.secret(),
+      /** Transactional email (sendEmail interface, Resend provider). */
+      RESEND_API_KEY: bindings.secret(),
+      /** From-address override, e.g. "Standby.im <mail@standby.im>". */
+      EMAIL_FROM: bindings.text("Standby.im <no-reply@standby.im>"),
+      // OAuth providers stay optional: unset bindings read as
+      // undefined, so the buttons are not rendered until configured.
+      GOOGLE_CLIENT_ID: bindings.secret(),
+      GOOGLE_CLIENT_SECRET: bindings.secret(),
+      LINKEDIN_CLIENT_ID: bindings.secret(),
+      LINKEDIN_CLIENT_SECRET: bindings.secret(),
     },
   }),
 })
