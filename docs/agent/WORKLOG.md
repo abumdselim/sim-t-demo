@@ -2,6 +2,60 @@
 
 Append one entry per task. Newest first.
 
+## 2026-12-08 — Phase 2: Cloudflare retrofit and D1 data layer
+
+**Part A — retrofit (stack change per user's new context):**
+
+- Verified vinext against npm/docs (v1.4.8, targets the Next 16 API
+  surface); ran `vinext check` (93%, one `__dirname` finding fixed).
+- `vinext init --platform=cloudflare` (no response/data cache, no
+  image optimization, no prerender — deliberate, documented in
+  ADR-0003); removed the `next` package and Next toolchain scripts;
+  upgraded react to 19.3.x.
+- Authored the two-Worker architecture in `cloudflare.config.ts`:
+  app Worker (DB/FILES/CACHE/REALTIME/QUEUE/ASSETS bindings) +
+  platform Worker (`src/worker/index.ts`: RealtimeDO with websocket
+  hibernation, queue consumer with dead-letter queue, 5-minute cron
+  sweep). Wired via `auxiliaryWorkers` in `vite.config.ts`.
+- Typed platform env; generated `.cloudflare/types`; added
+  dev/build/preview/deploy/types/db:* scripts; pinned the local D1
+  UUID so cf CLI and bindings share the local database.
+- Replaced eslint-config-next (requires `next`) with a flat config:
+  typescript-eslint + react-hooks v7 + jsx-a11y, with worker/Node
+  script globals; fixed the three findings it surfaced.
+- Verified end-to-end on workerd: build, `vite dev` and
+  `vite preview` serving every route 200, `/api/health` returning
+  `database: ok` against the migrated + seeded local D1.
+
+**Part B — data layer:**
+
+- Drizzle schema for D1 (`src/server/db/schema.ts`): all 17 models +
+  normalized expertise join table; TEXT+CHECK enums, JSON-in-TEXT,
+  UTC-ms INTEGER timestamps, cascade rules, soft delete, search
+  indexes (profession/country/timezone/current status/composite
+  roster).
+- `migrations/0000_init.sql`: drizzle-generated tables + hand-written
+  FTS5 tail (`profiles_fts`, `expertises_fts`, 6 sync triggers);
+  applied with `cf d1 migrations apply --local`.
+- Deterministic realistic seed (`scripts/seed.mjs` → `db/seed.sql`):
+  40 talent across 12 professions / 15 countries + 6 hirers with
+  offers, conversations, messages, work histories, reviews, reports,
+  notifications. Hit and fixed two generator bugs (SQL NULL
+  stringification, event tuple arity) and worked around the local D1
+  HTTP API's multi-statement flakiness by applying the local sqlite
+  file directly through `node:sqlite`.
+- Typed DAL (`src/server/db/queries/*`) + Zod schemas
+  (`src/server/schemas`): roster FTS search with filters and
+  injection-safe term quoting, atomic status batches, guarded offer
+  state machine, messaging batches, reviews/reports/notifications.
+- Platform worker refactored onto the DAL; added `sendEmail()`
+  (single email interface, Resend provider, dev logging).
+- Docs: DATA_MODEL.md (ER diagram + explanation), ADR-0003,
+  ARCHITECTURE/deployment/PROJECT_STATE/WORKLOG/CHANGELOG/README/
+  .env.example updated.
+- Verification: lint, `tsc --noEmit`, build, runtime smoke tests, DB
+  counts and FTS queries all pass.
+
 ## 2026-12-08 — Phase 1: Foundation and design system
 
 - Scaffolded Next.js 15.5.29 + TS strict + Tailwind 4 via

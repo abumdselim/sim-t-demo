@@ -1,20 +1,23 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 import { useTheme } from "next-themes"
 import { MoonIcon, SunIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
+const subscribeToNothing = () => () => {}
+const readClient = () => true
+const readServer = () => false
+
 /**
  * Light/dark toggle. Default is "system"; the toggle switches between
  * light and dark explicitly. Renders a stable placeholder until
- * mounted to avoid a hydration mismatch.
+ * hydrated to avoid a hydration mismatch.
  */
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => setMounted(true), [])
+  // false during SSR and the first (server) render, true after hydration.
+  const mounted = useSyncExternalStore(subscribeToNothing, readClient, readServer)
 
   const isDark = resolvedTheme === "dark"
 

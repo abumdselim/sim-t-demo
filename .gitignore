@@ -47,6 +47,10 @@ next-env.d.ts
 
 # cloudflare local secrets
 .dev.vars*
+!.dev.vars.example
 
-# keep the example env template tracked
+# keep the example env templates tracked
 !.env.example
+/dist/
+.vinext/
+.cloudflare/

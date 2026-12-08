@@ -23,10 +23,11 @@ product: a green dot that only means capacity, never interest.
 
 ## MVP scope (from the 10-phase plan)
 
-| Phase | Content                                                                                                                            | Status                                 |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| 1     | Foundation: scaffold, design system, primitives, app shell, /design review page                                                    | **Done (this phase)**                  |
-| 2+    | Auth, profiles and database, search and directory, status engine, messaging/requests, payments decision, legal, PWA and deployment | Planned — see `agent/PROJECT_STATE.md` |
+| Phase | Content                                                                                                               | Status                                 |
+| ----- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| 1     | Foundation: scaffold, design system, primitives, app shell, /design review page                                       | **Done**                               |
+| 2     | Cloudflare retrofit (vinext, two Workers, bindings) + D1 data layer (schema, FTS search, seed, typed DAL)             | **Done**                               |
+| 3+    | Auth, profiles, search and directory, status engine, messaging/requests, payments decision, legal, PWA and deployment | Planned — see `agent/PROJECT_STATE.md` |
 
 The exact contents of later phases are defined by the user's next prompts.
 

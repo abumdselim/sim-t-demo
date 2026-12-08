@@ -48,6 +48,9 @@ function PaginationLink({
       size={size}
       className={cn(className)}
     >
+      {/* Children arrive through props below (upstream shadcn pattern),
+          so jsx-a11y cannot see the anchor's content statically. */}
+      {/* eslint-disable-next-line jsx-a11y/anchor-has-content */}
       <a
         aria-current={isActive ? "page" : undefined}
         data-slot="pagination-link"

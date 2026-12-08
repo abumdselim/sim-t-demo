@@ -1,51 +1,74 @@
 # Project state
 
-Updated: 2026-12-08 · Phase 1 of the 10-phase plan complete.
+Updated: 2026-12-08 · Phase 2 (Cloudflare retrofit + data layer)
+complete.
 
-## What exists now (verified)
+## What exists now (verified this phase)
 
-- **Scaffold**: Next.js 15.5.29 (App Router, Turbopack), React 19.1,
-  TypeScript strict, Tailwind CSS 4, shadcn/ui (radix-nova), ESLint 9 +
-  Prettier, absolute `@/*` imports, `src/{app,components,lib,server,styles,types}`.
-- **Design system**: full light/dark token set in `src/styles/globals.css`
-  (navy ink, blue accent, reserved signal green, semantic
-  destructive/success/warning), Manrope + Inter via next/font, 4px
-  spacing scale, 8px radius family, three elevations, breathe animation,
-  safe-area utilities, global reduced-motion net.
-- **Primitives** (`src/components/ui/`): Button (+loading), Input,
-  Textarea, Select, Checkbox, Switch, Badge, Avatar (incl. xl),
-  Card, Tabs, Dialog, Sheet, Toaster (sonner), Skeleton, Pagination,
-  Label, Separator — plus custom **StatusPill** and **EmptyState**.
-- **App shell**: sticky header, mobile slide-over menu, mobile bottom
-  navigation (safe-area aware), footer with legal links, theme toggle,
-  skip link, logo, branded `app/icon.svg`.
-- **Routes** (all static): `/` (foundation home), `/browse` (real
-  empty state), `/how-it-works`, `/signin` + `/signup` (honest
-  pre-launch panels, noindexed), `/terms` + `/privacy` (clearly marked
-  drafts), `/design` (noindexed review page), `not-found`, `error`.
-- **Verification**: `npm run lint` clean, `tsc --noEmit` clean,
-  `next build` succeeds (13 static routes), screenshots taken at
-  360/768/1280/1920 in light and dark; no horizontal overflow at 360px;
-  slide-over menu interaction tested.
+**Part A — Cloudflare-native retrofit:**
 
-## Deliberate pre-launch states (to be replaced by later phases)
+- **vinext** (Next 16 API surface on Vite 8, Cloudflare's recommended
+  path) replaces the Next toolchain; the `next` package is removed.
+  `vinext check`: 93% → one finding fixed.
+- **Two Workers** declared in `cloudflare.config.ts`: the app
+  (`standby-im`) with bindings DB (D1), FILES (R2), CACHE (KV),
+  REALTIME (Durable Object), QUEUE (producer); and the platform
+  (`standby-im-platform`) exporting `RealtimeDO` (SQLite-backed,
+  websocket hibernation), the queue consumer (email / sweeps /
+  reindex), and the 5-minute cron trigger.
+- Env typings generated to `.cloudflare/types` (app env via
+  `cloudflare:workers`; platform env declared structurally).
+- Scripts: `dev` (vite dev on workerd), `build`, `preview` (built
+  Worker in workerd), `deploy`, `types`, `db:*` (generate / migrate /
+  migrate:remote / seed / studio), plus lint / typecheck / format.
+- Verified: all routes 200 under `vite dev` and `vite preview`;
+  `/api/health` returns `database: ok` against the seeded local D1.
 
-| Route                | Current state                     | Replaced by                    |
-| -------------------- | --------------------------------- | ------------------------------ |
-| `/signin`, `/signup` | "accounts open soon" panel        | auth phase                     |
-| `/browse`            | empty state ("roster is opening") | search/database phase          |
-| `/terms`, `/privacy` | drafts for counsel                | legal phase                    |
-| Home                 | foundation-quality landing        | marketing phase (if scheduled) |
+**Part B — Data layer:**
+
+- Drizzle schema (`src/server/db/schema.ts`): 17 models + the
+  expertise join table — Auth.js-compatible users/accounts/sessions,
+  profiles (with denormalized current status + standby expiry),
+  status events, offers (guarded state machine), conversations,
+  messages, work history, reviews (unique per offer), reports,
+  notifications, verification badges, privacy settings. TEXT+CHECK
+  enums, JSON-in-TEXT, UTC-ms INTEGER timestamps, cascades, soft
+  delete, search indexes.
+- `migrations/0000_init.sql` (drizzle-generated + hand-written FTS5
+  tail: `profiles_fts`, `expertises_fts` + 6 sync triggers), applied
+  locally via `cf d1 migrations apply`.
+- Realistic deterministic seed: 40 talent across 12 professions / 15
+  countries (+6 hirers, offers, conversations, messages, reviews,
+  reports, notifications) in `scripts/seed.mjs` → `db/seed.sql`.
+- Typed DAL (`src/server/db/queries/*`) + Zod input schemas
+  (`src/server/schemas`): roster FTS search with filters, atomic
+  status batches (event + profile + notification), offer state
+  machine, messaging batches, review/report/notification access.
+- `sendEmail()` — the single email interface (Resend provider, dev
+  logging) used by the queue consumer.
+- ER explanation: `docs/DATA_MODEL.md`.
+
+**Carried from phase 1:** design system, primitives, app shell, all
+pages (home, /browse empty state, /how-it-works, auth entry, legal
+drafts, /design), docs baseline.
+
+## Pre-launch states still in place
+
+`/signin` and `/signup` still show the "accounts open soon" panels
+(auth phase); `/browse` still shows the empty state (search/profile
+UI phase — the data layer is ready behind it); legal pages are still
+drafts for counsel.
 
 ## Next steps
 
-Defined by the user's next prompt (phase 2 of 10). Likely candidates per
-the plan: Auth.js wiring, Prisma/Neon schema, profile creation. When the
-database phase lands, extend `src/server/env.ts` with its variables and
-update `.env.example`.
+Per the user's phase plan (prompt 3 of 10 next). Likely: Auth.js
+wiring on the D1/Drizzle tables (extend `src/server/env.ts` +
+`.dev.vars` with AUTH_SECRET), profile creation on the typed DAL,
+roster UI on `rosterSearch.search`.
 
 ## Open decisions carried forward
 
-- Next 15→16 move at the deployment phase (ADR 0001).
-- Monetisation undecided; Terms §5 intentionally vague until decided.
-- Legal entity name/contact address not yet provided by the user.
+- KV namespace id + real D1 database id at deploy time (see
+  docs/deployment.md).
+- Monetisation undecided (Terms §5 stays vague until decided).
+- Legal entity name/contact address not yet provided.

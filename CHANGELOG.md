@@ -3,6 +3,27 @@
 All notable changes to Standby.im. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] — 2026-12-08
+
+### Changed — Phase 2: Cloudflare retrofit and D1 data layer
+
+- **Stack**: the app now runs the Next.js 16 API surface via vinext
+  (Vite 8) on Cloudflare Workers — the `next` package is removed.
+  Bindings (D1, R2, KV, Durable Objects, Queues) are declared in a
+  typed `cloudflare.config.ts` and read through the env object;
+  local dev and preview run on the real Workers runtime.
+- **Platform Worker**: `RealtimeDO` (websocket hibernation), queue
+  consumer with dead-letter queue, 5-minute cron sweep of expired
+  standby signals; `/api/health` database probe.
+- **Data layer**: Drizzle schema for D1 — all 17 models with CHECK
+  enums, JSON text columns, UTC-ms integer timestamps, cascades,
+  soft delete, search indexes; FTS5 profile and expertise search with
+  trigger sync; typed data-access layer with Zod schemas and atomic
+  D1 batch writes; deterministic realistic seed (40 talent, 12
+  professions, 15 countries) and `db:*` scripts.
+- **Email**: single `sendEmail()` interface (Resend provider,
+  dev-logging without a key).
+
 ## [0.1.0] — 2026-12-08
 
 ### Added — Phase 1: Foundation and design system

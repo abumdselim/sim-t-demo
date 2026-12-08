@@ -1,0 +1,8 @@
+# Standby.im local Worker secrets (development only).
+# Copy to .dev.vars — the Cloudflare Vite plugin reads it for local
+# dev and preview. Values set here replace .env files for the secrets
+# declared with bindings.secret() in cloudflare.config.ts.
+
+# Resend API key for the sendEmail() interface; without it emails are
+# logged instead of sent (see src/server/email/send-email.ts).
+RESEND_API_KEY=

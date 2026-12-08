@@ -3,8 +3,9 @@
 | Document                                                   | What it covers                                                               |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md)                 | Product goals, users, MVP scope, phase status                                |
-| [ARCHITECTURE.md](ARCHITECTURE.md)                         | Stack, versions, folder structure, rendering strategy, data model plan       |
-| [deployment.md](deployment.md)                             | Deployment target and current state                                          |
+| [ARCHITECTURE.md](ARCHITECTURE.md)                         | Stack, the two Workers, folder structure, configuration                      |
+| [DATA_MODEL.md](DATA_MODEL.md)                             | ER diagram and explanation: entities, cascades, FTS search, conventions      |
+| [deployment.md](deployment.md)                             | Deploy checklist and current deployment state                                |
 | [design/DESIGN_PHILOSOPHY.md](design/DESIGN_PHILOSOPHY.md) | The design concept and the rules that follow from it                         |
 | [design/DESIGN_SYSTEM.md](design/DESIGN_SYSTEM.md)         | Token reference (light + dark), type scale, component inventory, usage rules |
 | [design/sections/](design/sections/)                       | Per-section documentation (app shell, design page)                           |
